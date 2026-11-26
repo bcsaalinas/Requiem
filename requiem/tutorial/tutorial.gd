@@ -131,9 +131,9 @@ const MANSION_ZONE := MansionStory.ZONE
 ## The first house is where "it listens before it hunts" is learned, so its ears are gentler
 ## there: a noise is clearly heard (a hunt) within its radius x HOUSE_CLEAR_GAIN and barely
 ## heard (it comes to check) within x HOUSE_FAINT_GAIN. In the Hacienda it has the entity
-## scene's own values (2.0 and 3.5). See docs/ENTITY_REDESIGN.md.
-const HOUSE_CLEAR_GAIN := 1.5
-const HOUSE_FAINT_GAIN := 2.5
+## scene's own values (1.25 and 2.0). See docs/ENTITY_REDESIGN.md.
+const HOUSE_CLEAR_GAIN := 1.0
+const HOUSE_FAINT_GAIN := 1.5
 const MANSION_PATROL_POINTS := 8
 const MANSION_GRACE_TIME := 6.0
 ## The name the house voice knows the Hacienda by.
@@ -370,8 +370,6 @@ func _ready() -> void:
 			"ELI: I'm at my aunt's old house. Follow the petals. Bring a light.",
 			"ELI: And be quiet leaving. Your parents are still awake."
 		])
-		play_sound("phone",player.position)
-		caption("[Phone buzzes]")
 
 func _exit_tree() -> void:
 	HouseVoice.leave()
@@ -1897,7 +1895,7 @@ func _finish_mansion_epilogue() -> void:
 
 func _on_all_altars_prayed() -> void:
 	hud.set_altars_count(GameState.total_altars, GameState.total_altars)
-	say("All three altars are lit. Return to the main gate. [M] Map", 8.0)
+	say("All three altars are complete. Return to the main gate. [M] Map", 8.0)
 	play_sound("impossible", player.position, 0.0)
 	if world.interactables.has("mansion_main_porton"):
 		var porton: Door = world.interactables["mansion_main_porton"]["node"]

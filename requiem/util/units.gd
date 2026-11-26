@@ -43,12 +43,17 @@ const ART_SCALE: float = 0.4
 const CAMERA_ZOOM: float = 2.5
 
 # Los objetos que Viv toma o lee (pilas, piedras, notas, llaves, ofrendas) se
-# dibujan un 25% mas grandes que la cuadricula 1:1 para que se lean junto a ella.
-# Es el unico lugar donde vive ese numero: el arte final de esos objetos se puede
-# redibujar a este tamano y entonces bajar esto a 1.0 sin tocar nada mas.
+# dibujan un 56.25% mas grandes que la cuadricula 1:1: el 25% de antes, y otro
+# 25% encima, para que se lean junto a ella. Es el unico lugar donde vive ese
+# numero: el arte final de esos objetos se puede redibujar a este tamano y
+# entonces bajar esto a 1.0 sin tocar nada mas.
 
 ## Cuanto mas grandes que el arte 1:1 se ven los objetos que se recogen.
-const PICKUP_SCALE: float = 1.25
+const PICKUP_SCALE: float = 1.5625
+
+## Veladoras: estaban en la cuadricula 1:1. El mismo 25% extra que acaban de
+## ganar los objetos que se recogen.
+const CANDLE_ART_SCALE: float = ART_SCALE * 1.25
 
 ## Escala de sprite para esos objetos (ART_SCALE * PICKUP_SCALE).
 const PICKUP_ART_SCALE: float = ART_SCALE * PICKUP_SCALE

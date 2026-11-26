@@ -94,6 +94,8 @@ func setup(owner_game: Node) -> void:
 		display.position = Vector2(24, -28)
 		display.hide()
 		altar.configure_offering(display, _can_place_offering.bind(id))
+		if id == "altar_6" and altar.has_signal("lights_cut"):
+			altar.lights_cut.connect(_on_study_altar_lights_cut)
 
 
 func _scatter_offerings() -> void:
@@ -242,6 +244,14 @@ func _placement_blocker(id: String) -> String:
 	return "This altar needs the %s." % offering_name(id)
 
 
+func _on_study_altar_lights_cut(_altar: Node) -> void:
+	if game.world.landmarks.has("StudyRouteLight"):
+		var study_light := game.world.landmarks["StudyRouteLight"] as PointLight2D
+		if is_instance_valid(study_light):
+			study_light.energy = 0.0
+			study_light.enabled = false
+
+
 func on_altar_completed(altar: Node) -> String:
 	var seal := _node("mansion_main_porton").get_node("PrayerSeal") as Sprite2D
 	seal.frame = 2 if GameState.altars_completed >= GameState.total_altars else 1
@@ -249,4 +259,4 @@ func on_altar_completed(altar: Node) -> String:
 		var fountain: AnimationPlayer = game.world.zones[ZONE].get_node("PatioCentral/CanteraFountain/AnimationPlayer")
 		fountain.play(&"running")
 		game.world.landmarks["HearthRouteLight"].enabled = true
-	return "%s lit." % altar.altar_name
+	return "%s complete." % altar.altar_name

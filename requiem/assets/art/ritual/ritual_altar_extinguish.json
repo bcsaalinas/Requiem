@@ -1,0 +1,70 @@
+{
+  "name": "ritual_altar_extinguish",
+  "description": "Animated completion / extinguish sheet for the three-tiered ofrenda altar (matching ritual_altar.png geometry and pivot): lit veladora flicker loop (frames 0-2), prayer-completion flare -> draft -> light cut & snuff smoke (frames 3-9), and permanent unlit/darkened completed state (frame 10). Built in Aseprite using Requiem's 22-color palette, exact ritual_veladora / ritual_veladora_unlit jars, and vfx_copal_smoke top-down smoke language.",
+  "file": "ritual_altar_extinguish.png",
+  "source": "ritual_altar_extinguish.aseprite",
+  "canvas": [
+    2640,
+    160
+  ],
+  "frame_size": [
+    240,
+    160
+  ],
+  "frame_count": 11,
+  "layout": "horizontal",
+  "pivot": [
+    120,
+    80
+  ],
+  "light_cut_frame": 5,
+  "light_cut_note": "Frame 5 is the exact snuff-out moment where all six flames snap out and smoke blooms: cut the altar's PointLight2D lights to 0 (and hide CopalSmoke) on frame 5 so the visual snuff and room darkness land together.",
+  "candle_slots_used": [
+    "candle_1",
+    "candle_2",
+    "candle_5",
+    "candle_6",
+    "candle_7",
+    "candle_8"
+  ],
+  "frames": [
+    { "index": 0,  "name": "lit_flicker1",  "duration_ms": 260 },
+    { "index": 1,  "name": "lit_flicker2",  "duration_ms": 180 },
+    { "index": 2,  "name": "lit_flicker3",  "duration_ms": 140 },
+    { "index": 3,  "name": "ext_flare",     "duration_ms": 140 },
+    { "index": 4,  "name": "ext_draft",     "duration_ms": 120 },
+    { "index": 5,  "name": "ext_cut",       "duration_ms": 140 },
+    { "index": 6,  "name": "ext_smoke1",    "duration_ms": 150 },
+    { "index": 7,  "name": "ext_smoke2",    "duration_ms": 160 },
+    { "index": 8,  "name": "ext_smoke3",    "duration_ms": 170 },
+    { "index": 9,  "name": "ext_smoke4",    "duration_ms": 180 },
+    { "index": 10, "name": "extinguished",  "duration_ms": 1000 }
+  ],
+  "tags": [
+    {
+      "name": "lit",
+      "from": 0,
+      "to": 2,
+      "loop": true,
+      "note": "Calm lit veladora flicker loop while the altar still awaits prayer."
+    },
+    {
+      "name": "extinguish",
+      "from": 3,
+      "to": 10,
+      "loop": false,
+      "note": "One-shot completion sequence played when prayer finishes: flare (3), draft pinch (4), snuff cut + light off (5), smoke dissipation (6-9), resting dark state (10)."
+    },
+    {
+      "name": "extinguished",
+      "from": 10,
+      "to": 10,
+      "loop": false,
+      "note": "Permanent unlit completed altar state: dark spent cloth, charred unlit veladora wicks, zero amber light."
+    }
+  ],
+  "scale_note": "1 unit = 80 art px = 32 world px; drawn at scale 0.4 = 96 x 64 world px, matching ritual_altar.png.",
+  "sound_frames": [
+    { "frame": 5, "event": "altar_extinguish" }
+  ]
+}

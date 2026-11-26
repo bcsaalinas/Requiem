@@ -310,7 +310,7 @@ position = Vector2(1472, 1456)
 position = Vector2(928, 1580)
 script = ExtResource("16_art")
 kind = "battery"
-lift = 60.0
+lift = 44.25
 metadata/interaction_id = "battery_zaguan"
 metadata/interaction_label = "Take the spare battery"
 
@@ -398,7 +398,7 @@ position = Vector2(368, 736)
 position = Vector2(368, 716)
 script = ExtResource("16_art")
 kind = "battery"
-lift = 50.0
+lift = 44.25
 metadata/interaction_id = "battery_kitchen"
 metadata/interaction_label = "Take the spare battery"
 

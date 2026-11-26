@@ -129,12 +129,8 @@ func _build_main() -> Control:
 	))
 	box.add_child(_menu_button("Controls", func(): _show_page("controls")))
 	box.add_child(_menu_button("Audio", func(): _show_page("audio")))
-	var display_mode := _menu_button(Preferences.display_caption(), Preferences.toggle_display_mode)
-	Preferences.display_mode_changed.connect(func(): display_mode.text = Preferences.display_caption())
-	box.add_child(display_mode)
-	var turn_mode := _menu_button(Preferences.turn_caption(), Preferences.toggle_turn_mode)
-	Preferences.turn_mode_changed.connect(func(): turn_mode.text = Preferences.turn_caption())
-	box.add_child(turn_mode)
+	# Production menu: the display mode lives in the title's Settings, and the turning mode was a
+	# development comparison (it is always the 22.5° steps now). Captions stay: accessibility.
 	var captions := _menu_button(Preferences.captions_caption(), Preferences.toggle_captions)
 	Preferences.captions_changed.connect(func(): captions.text = Preferences.captions_caption())
 	box.add_child(captions)

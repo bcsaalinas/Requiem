@@ -72,10 +72,12 @@ signal learned(level: int)
 @export_group("Hearing")
 ## Safety cap, not a mechanic: it is above every real hearing distance.
 @export var hearing_range_u: float = 40.0
-## A noise is clearly heard within its radius times this.
-@export_range(1.0, 4.0, 0.05) var clear_gain: float = 2.0
+## A noise is clearly heard within its radius times this. Playtest (Nov 20): at 2.0 and 3.5 it
+## heard from too far and felt overpowered; a walking step (3 u) is now a hunt within 3.75 u and
+## a check within 6 u, a thrown stone or a run (8 u) within 10 u and 16 u.
+@export_range(1.0, 4.0, 0.05) var clear_gain: float = 1.25
 ## A noise is barely heard within its radius times this (never less than clear_gain).
-@export_range(1.0, 6.0, 0.05) var faint_gain: float = 3.5
+@export_range(1.0, 6.0, 0.05) var faint_gain: float = 2.0
 ## Every closed door on a sound's way adds this much distance (two doors at most).
 @export_range(0.0, 8.0, 0.5, "suffix:u") var door_muffle_u: float = 3.0
 

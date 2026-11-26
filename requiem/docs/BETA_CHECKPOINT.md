@@ -1,5 +1,9 @@
 # Beta checkpoint
 
+The route and test results below record the original beta checkpoint. The current Hacienda
+uses only the ground floor. Its three altars can be completed in any order, and pressing M
+opens a floor plan showing their status. The main gate opens after all three dedications.
+
 `beta` is the team's shared checkpoint: one playable build from the main menu, through the
 organic tutorial, into the Hacienda. It starts from `audio/sound-system` (the sound system,
 with its latest follow-ups) and takes in `chest-and-prayer-audio`, which already contained

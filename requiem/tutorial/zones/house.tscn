@@ -212,6 +212,7 @@ texture_filter = 1
 position = Vector2(748, 176)
 script = ExtResource("11_5l22i")
 kind = "candle"
+lift = 8.0
 
 [node name="KitchenShelf" type="Node2D" parent="Props" unique_id=2070999330 instance=ExtResource("12_7kgsy")]
 position = Vector2(152, 196)
@@ -226,6 +227,7 @@ texture_filter = 1
 position = Vector2(318, 300)
 script = ExtResource("11_5l22i")
 kind = "candle"
+lift = 8.0
 
 [node name="house_battery" type="Node2D" parent="Props" unique_id=1754021680]
 light_mask = 2

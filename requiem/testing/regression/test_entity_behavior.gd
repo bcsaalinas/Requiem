@@ -6,8 +6,12 @@ extends Node
 ## searches for as long as it should and through a door, and never stays stuck.
 
 ## The Hacienda's ears (the script's own values): the house of the tutorial is gentler.
+## The ears the scenarios below are written for (their distances assume these); set by hand.
 const CLEAR_GAIN := 2.0
 const FAINT_GAIN := 3.5
+## The entity scene's own ears (the Hacienda's), lowered after the Nov 20 playtest.
+const SCENE_CLEAR_GAIN := 1.25
+const SCENE_FAINT_GAIN := 2.0
 const STEP_U := 3.0
 
 var failures: Array[String] = []
@@ -75,14 +79,14 @@ func set_up() -> void:
 	entity = game.entity
 	audio = entity.audio
 	var fresh: CharacterBody2D = preload("res://tutorial/tutorial_entity.tscn").instantiate()
-	check(is_equal_approx(fresh.clear_gain, CLEAR_GAIN) and is_equal_approx(fresh.faint_gain, FAINT_GAIN),
+	check(is_equal_approx(fresh.clear_gain, SCENE_CLEAR_GAIN) and is_equal_approx(fresh.faint_gain, SCENE_FAINT_GAIN),
 		"The entity scene's own ears are the Hacienda's: clear x%.1f, faint x%.1f" % [fresh.clear_gain, fresh.faint_gain])
 	fresh.free()
 	game.attack_finished = true
 	game.enter_zone("house", Vector2.INF, false)
 	await frames(3)
 	check(is_equal_approx(entity.clear_gain, game.HOUSE_CLEAR_GAIN) and is_equal_approx(entity.faint_gain, game.HOUSE_FAINT_GAIN)
-		and game.HOUSE_CLEAR_GAIN < CLEAR_GAIN and game.HOUSE_FAINT_GAIN < FAINT_GAIN,
+		and game.HOUSE_CLEAR_GAIN < SCENE_CLEAR_GAIN and game.HOUSE_FAINT_GAIN < SCENE_FAINT_GAIN,
 		"In the house of the tutorial its ears are gentler (clear x%.1f, faint x%.1f)" % [entity.clear_gain, entity.faint_gain])
 	entity.clear_gain = CLEAR_GAIN
 	entity.faint_gain = FAINT_GAIN

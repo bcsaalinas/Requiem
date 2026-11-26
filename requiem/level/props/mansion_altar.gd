@@ -5,11 +5,19 @@ extends StaticBody2D
 ##   - Mantiene "pray" (E) continuo durante 12.0 s.
 ##   - Enraíza al jugador vía GameState.begin_prayer(self).
 ##   - Emite ruido cada 0.5 s (radio 6 u) y un pulso a t=2.0 s (radio 8 u) que atrae a la entidad.
-##   - Al completarse, consagra la ofrenda con luz dorada permanente y registra el progreso en GameState.
+##   - Al completarse, ejecuta la animación de apagado del altar (flare → corte de luz + humo → altar apagado)
+##     y corta las luces del altar para que el jugador distinga al instante los altares ya completados.
 
 signal altar_completed(altar: Node)
+signal lights_cut(altar: Node)
 
 const PX_PER_UNIT: float = Units.PX_PER_UNIT
+const LIT_FRAME_MS := [260, 180, 140]
+const EXTINGUISH_START_FRAME := 3
+const EXTINGUISH_LIGHT_CUT_FRAME := 5
+const EXTINGUISHED_REST_FRAME := 10
+const EXTINGUISH_FRAME_MS := [140, 120, 140, 150, 160, 170, 180]
+const SPENT_PROP_TINT := Color(0.62, 0.59, 0.60, 1.0)
 
 @export_group("Ritual")
 @export var altar_name: String = "Ofrenda"
@@ -45,6 +53,9 @@ var _wait_for_prayer_release := false
 @onready var light_left: PointLight2D = get_node_or_null("LightLeft")
 @onready var light_right: PointLight2D = get_node_or_null("LightRight")
 @onready var light_center: PointLight2D = get_node_or_null("LightCenter")
+@onready var copal_smoke: Sprite2D = get_node_or_null("CopalSmoke")
+@onready var copal_burner: Sprite2D = get_node_or_null("CopalBurner")
+@onready var crucifix: Sprite2D = get_node_or_null("Crucifix")
 
 var jugador_ref: CharacterBody2D = null
 var _estaba_rezando: bool = false
@@ -52,6 +63,10 @@ var _timer_ruido: float = 0.0
 var _pulse_disparado: bool = false
 var _pulse_restante: float = 0.0
 var _color_base: Color = Color.WHITE
+var _anim_clock: float = 0.0
+var _extinguishing: bool = false
+var _lights_cut: bool = false
+var _light_tween: Tween = null
 
 
 func _ready() -> void:
@@ -70,6 +85,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_tick_altar_animation(delta)
 	if is_completed:
 		return
 	var pray_key := Input.is_action_pressed("pray") or Input.is_key_pressed(KEY_E)
@@ -212,21 +228,107 @@ func _interaccion_completada() -> void:
 	if is_instance_valid(barra_progreso):
 		barra_progreso.hide()
 
-	# Resplandor dorado cálido permanente
-	if is_instance_valid(light_left):
-		var tw := create_tween()
-		tw.tween_property(light_left, "energy", 2.2, 0.8)
-		tw.parallel().tween_property(light_left, "color", Color("#ffd580"), 0.8)
-	if is_instance_valid(light_right):
-		var tw := create_tween()
-		tw.tween_property(light_right, "energy", 2.2, 0.8)
-		tw.parallel().tween_property(light_right, "color", Color("#ffd580"), 0.8)
-	if is_instance_valid(light_center):
-		var tw := create_tween()
-		tw.tween_property(light_center, "energy", 2.0, 0.8)
+	# Animación de apagado sincronizada con el corte de luz del altar
+	_start_extinguish_sequence()
 
 	altar_completed.emit(self)
 	GameState.register_altar_prayed(self)
+
+
+func _tick_altar_animation(delta: float) -> void:
+	if not is_instance_valid(sprite) or sprite.hframes < 11:
+		return
+	_anim_clock += delta
+	if _extinguishing:
+		var elapsed_ms := _anim_clock * 1000.0
+		var acc := 0.0
+		for i in EXTINGUISH_FRAME_MS.size():
+			acc += float(EXTINGUISH_FRAME_MS[i])
+			if elapsed_ms < acc:
+				var next_frame := EXTINGUISH_START_FRAME + i
+				sprite.frame = next_frame
+				if next_frame >= EXTINGUISH_LIGHT_CUT_FRAME and not _lights_cut:
+					_cut_altar_lights()
+				return
+		if not _lights_cut:
+			_cut_altar_lights()
+		sprite.frame = EXTINGUISHED_REST_FRAME
+		_extinguishing = false
+		return
+	if is_completed:
+		sprite.frame = EXTINGUISHED_REST_FRAME
+		return
+	var cycle_ms := 0.0
+	for ms in LIT_FRAME_MS:
+		cycle_ms += float(ms)
+	var time_ms := fposmod(_anim_clock * 1000.0 + global_position.x * 0.37 + global_position.y * 0.19, cycle_ms)
+	for i in LIT_FRAME_MS.size():
+		if time_ms < float(LIT_FRAME_MS[i]):
+			sprite.frame = i
+			return
+		time_ms -= float(LIT_FRAME_MS[i])
+
+
+func _start_extinguish_sequence() -> void:
+	_extinguishing = true
+	_lights_cut = false
+	_anim_clock = 0.0
+	if is_instance_valid(sprite) and sprite.hframes >= 11:
+		sprite.frame = EXTINGUISH_START_FRAME
+	if _light_tween != null and _light_tween.is_valid():
+		_light_tween.kill()
+	# Breve destello (frame 3: 140 ms) y caída por corriente de aire (frame 4: 120 ms)
+	# antes del corte seco en el frame 5 (_cut_altar_lights).
+	var lights := _altar_lights()
+	if not lights.is_empty():
+		_light_tween = create_tween()
+		for light in lights:
+			_light_tween.parallel().tween_property(light, "energy", light.energy * 1.35, 0.13)
+		_light_tween.chain()
+		for light in lights:
+			_light_tween.parallel().tween_property(light, "energy", 0.35, 0.12)
+
+
+func _cut_altar_lights() -> void:
+	_lights_cut = true
+	if _light_tween != null and _light_tween.is_valid():
+		_light_tween.kill()
+		_light_tween = null
+	# Corte seco en las luces laterales para que la habitación caiga en penumbra al instante (frame 5).
+	for side_light in [light_left, light_right]:
+		if is_instance_valid(side_light):
+			side_light.energy = 0.0
+			side_light.enabled = false
+	# Breve residuo frío y tenue en el centro (0.45 s) para que el humo de las veladoras
+	# sea claramente legible al apagarse, antes de quedar totalmente en 0.
+	if is_instance_valid(light_center):
+		light_center.color = Color(0.68, 0.72, 0.78, 1.0)
+		light_center.energy = 0.42
+		_light_tween = create_tween()
+		_light_tween.tween_property(light_center, "energy", 0.0, 0.45)
+		_light_tween.tween_callback(_finish_center_light_cut)
+	if is_instance_valid(copal_smoke):
+		copal_smoke.visible = false
+		copal_smoke.set_process(false)
+	if is_instance_valid(copal_burner):
+		copal_burner.modulate = SPENT_PROP_TINT
+	if is_instance_valid(crucifix):
+		crucifix.modulate = SPENT_PROP_TINT
+	lights_cut.emit(self)
+
+
+func _finish_center_light_cut() -> void:
+	if is_instance_valid(light_center):
+		light_center.energy = 0.0
+		light_center.enabled = false
+
+
+func _altar_lights() -> Array[PointLight2D]:
+	var lights: Array[PointLight2D] = []
+	for light in [light_left, light_right, light_center]:
+		if is_instance_valid(light):
+			lights.append(light)
+	return lights
 
 
 func _on_area_2d_body_entered(body: Node2D) -> void:

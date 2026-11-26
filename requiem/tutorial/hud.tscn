@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://djod0bwigac1b"]
 
 [ext_resource type="Script" uid="uid://k7narjpvx3pe" path="res://tutorial/hud.gd" id="1_xqdwv"]
-[ext_resource type="Texture2D" uid="uid://fkll4swrubgh" path="res://tutorial/assets/art/details_atlas.png" id="2_w8sm5"]
+[ext_resource type="Texture2D" path="res://assets/art/hud/equipment_items.png" id="2_w8sm5"]
 [ext_resource type="Script" uid="uid://bm28acd0c7jac" path="res://tutorial/vital_meters.gd" id="3_w8sm5"]
 [ext_resource type="Theme" path="res://tutorial/ui_text_theme.tres" id="ui_text_theme"]
 
@@ -9,15 +9,15 @@
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_hna5b"]
 atlas = ExtResource("2_w8sm5")
-region = Rect2(44.350002, 70.96, 363.66998, 310.44998)
+region = Rect2(0, 0, 33, 18)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_c4vy6"]
 atlas = ExtResource("2_w8sm5")
-region = Rect2(576.55, 79.83, 177.40001, 301.58002)
+region = Rect2(42, 0, 24, 24)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_7ayin"]
 atlas = ExtResource("2_w8sm5")
-region = Rect2(1397.912, 102.005005, 313.99802, 279.405)
+region = Rect2(68, 0, 28, 24)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_uxx2j"]
 bg_color = Color(0.1, 0.14, 0.14, 0.8)

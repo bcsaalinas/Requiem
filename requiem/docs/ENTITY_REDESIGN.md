@@ -141,15 +141,17 @@ stays open and makes the house louder for you.
 
 Starting values, to tune by playtest. Each cell is clear / faint:
 
-| Noise | Radius | Before (calm) | First house ×1.5 / ×2.5 | Hacienda ×2.0 / ×3.5 |
+| Noise | Radius | Before (calm) | First house ×1.0 / ×1.5 | Hacienda ×1.25 / ×2.0 |
 | --- | --- | --- | --- | --- |
-| Held-breath step, quiet exhale, eased door | 1 u | 1.25 u | 1.5 / 2.5 u | 2 / 3.5 u |
-| Flashlight click, door | 2.5 u | 3.1 u | 3.75 / 6.25 u | 5 / 8.75 u |
-| Walking step, chest | 3 u | 3.75 u | 4.5 / 7.5 u | 6 / 10.5 u |
-| Gasp | 5 u | 6.25 u | 7.5 / 12.5 u | 10 / 17.5 u |
-| Sprint step, prayer | 6 u | 7.5 u | 9 / 15 u | 12 / 21 u |
-| Forced gasp | 7 u | 8.75 u | 10.5 / 17.5 u | 14 / 24.5 u |
-| Pebble, alarm clock | 8 u | 10 u | 12 / 20 u | 16 / 28 u |
+| Held-breath step, quiet exhale, eased door | 1 u | 1.25 u | 1 / 1.5 u | 1.25 / 2 u |
+| Flashlight click, door | 2.5 u | 3.12 u | 2.5 / 3.75 u | 3.12 / 5 u |
+| Walking step, chest | 3 u | 3.75 u | 3 / 4.5 u | 3.75 / 6 u |
+| Gasp | 5 u | 6.25 u | 5 / 7.5 u | 6.25 / 10 u |
+| Sprint step, prayer | 6 u | 7.5 u | 6 / 9 u | 7.5 / 12 u |
+| Forced gasp | 7 u | 8.75 u | 7 / 10.5 u | 8.75 / 14 u |
+| Pebble, alarm clock | 8 u | 10 u | 8 / 12 u | 10 / 16 u |
+
+Lowered on Nov 20 after a playtest (it heard from too far and felt overpowered): the first values were ×1.5 / ×2.5 in the first house and ×2.0 / ×3.5 in the Hacienda.
 
 The script's defaults are the Hacienda's. `tutorial.gd` sets the gentler pair for the first
 house in `_configure_entity()` (`HOUSE_CLEAR_GAIN`, `HOUSE_FAINT_GAIN`).
@@ -207,8 +209,8 @@ Four minutes of scripted patrol on the Hacienda's ground floor, Viv standing sil
 **Learning inside a night** (`persistence`, 0 to 3): every hunt Viv escapes (it searches,
 finds nothing and stands down) is a level. Each level makes the next search 3 s longer and
 adds a point to it; from level 2 it also looks around in the room past the door. A check
-teaches it nothing. Her death resets it, and it never learns from one. The stairs of the
-Hacienda keep it.
+teaches it nothing. Repositioning the encounter in the Hacienda preserves what it learned.
+Her death resets it, and it never learns from one.
 
 **Claw taps**: unaware and on patrol, at a closed door it is about to push (or pausing
 within 1.5 u of one), it taps three times on the wood and stands listening for 2–3 s. Only
@@ -237,7 +239,7 @@ level 2 learned, and no noise event from any of it.
 | 7 | Doors: the wait, the slam, the locked door. | `level/door/door.gd`, `entities/entity_ai.gd` |
 | 8 | Learning inside a night. | `entities/entity_ai.gd`, `tutorial/tutorial.gd` |
 | 9 | Claw taps. | `tutorial/entity.gd` |
-| not in the plan | The Hacienda's navigation mesh is baked at load, on both floors, right after the walls are built (about 10 ms). | `tutorial/zones/mansion_ground.gd`, `tutorial/zones/mansion_upper.gd` |
+| not in the plan | The Hacienda's navigation mesh is baked at load, right after the walls are built. | `tutorial/zones/mansion_ground.gd` |
 
 ## Checked in the Hacienda
 
@@ -299,9 +301,8 @@ All nine steps of the plan are built. What is left is for people:
   at -8 dB it is 15.6 dB. The plan gives no level.
 - **Taps happen at the door it is about to push**, as well as on a pause near one: on
   today's routes no patrol stop is within 1.5 u of a door.
-- **Learning lasts across the stairs** and is only cleared by a death or a new night. The
-  plan's technical note clears it on every `reset_encounter()`, which a change of floor
-  also calls; its design text says "inside a night".
+- **Learning lasts through repositioning in the Hacienda** and is cleared by a death or
+  a new night.
 - **A check also waits at a door**, not only a patrol.
 - **Learning, taps, the Director and mid-way stops are off in the first house.**
 - **Renamed exports**: `hunt_persistence` → `hunt_linger`, `search_duration` →
@@ -314,8 +315,8 @@ Everything is an `@export` on the entity, grouped in the Inspector:
 
 | Group | Export | Default | What it changes |
 | --- | --- | --- | --- |
-| Hearing | `clear_gain` | 2.0 | How far a noise is a hunt. |
-| Hearing | `faint_gain` | 3.5 | How far a noise is a check. Raise this to make it feel present; it costs the player nothing they are not warned about. |
+| Hearing | `clear_gain` | 1.25 | How far a noise is a hunt. |
+| Hearing | `faint_gain` | 2.0 | How far a noise is a check. Raise this to make it feel present; it costs the player nothing they are not warned about. |
 | Hearing | `door_muffle_u` | 3.0 | What a closed door is worth. |
 | Listening | `listen_time_range` | 0.7–1.2 s | Warning before a scream. |
 | Listening | `faint_listen_time_range` | 1.4–2.2 s | How long it strains to hear after a faint noise. |

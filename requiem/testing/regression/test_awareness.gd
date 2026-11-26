@@ -66,6 +66,10 @@ func set_up() -> void:
 	audio = entity.audio
 	game.attack_finished = true
 	game.enter_zone("house", Vector2.INF, false)
+	# The scenarios below are written for these ears (their distances assume them); the game's
+	# own are lower since the Nov 20 playtest (tutorial.gd HOUSE_CLEAR_GAIN / HOUSE_FAINT_GAIN).
+	entity.clear_gain = 1.5
+	entity.faint_gain = 2.5
 	await frames(3)
 	home = game.world.marker("house", "Patrol1")
 	game.player.process_mode = Node.PROCESS_MODE_DISABLED      # she makes no sound of her own here
