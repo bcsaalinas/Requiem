@@ -4,11 +4,105 @@ extends Node2D
 
 @onready var walls: TileMapLayer = $Walls
 const TUTORIAL_ARCHITECTURE := preload("res://assets/art/tiles/tileset_architecture.tres")
+## Same bit as the wall tiles' occlusion layer: every light that stops at a wall stops at these.
+const WALL_OCCLUDER_MASK := 1
+## How far a north-south wall's occluder runs into the wall top or door line at each end, so the
+## joint leaves no pinhole.
+const JOINT_OVERLAP := 2.0
+
+## Seen from a light outside it, a pillar top with this culling is as solid as a wall top: the edges
+## facing the light cast the shadow. A light inside it, the lamp mounted on the pillar, faces only
+## culled edges and shines out on every side. (The props' tops use the opposite mode, which keeps a
+## top lit by the lights around it.)
+const PILLAR_TOP_CULL := OccluderPolygon2D.CULL_CLOCKWISE
+
+## Wall cells by role, recorded as the walls are laid. A top blocks light; a face is the south side
+## of an east-west wall, which catches the light of the room in front of it and blocks nothing.
+var _top_cells := {}
+var _face_cells := {}
+## The patio pillars' tops, by their west cell. They block light like any other top, but not the
+## light of their own lamp.
+var _pillar_tops: Array[Vector2i] = []
+## North-south wall runs between openings, as (x, first row, last row).
+var _north_south_runs: Array[Vector3i] = []
 
 func _ready() -> void:
 	_build_walls()
+	_build_wall_occluders()
 	_bake_navigation()
 	_build_tutorial_floor()
+
+
+## The Hacienda's light stops at its walls by these occluders, not the tile set's (house_walls.tres,
+## shared with every tutorial zone), because the tile set's are wrong for this house in three places:
+## - It only occludes in the top row. North-south walls are laid with face-row tiles, so without
+##   their own occluders every lamp, door glow and the flashlight would shine through them into the
+##   next room. Each run gets a line down its middle, the same line a closed side door uses, so each
+##   room lights its own side of the wall. The line carries on up through the faces of the east-west
+##   wall it meets, so a lamp on one side of that corner cannot light the face on the other.
+## - Where a north-south wall was laid over an east-west wall's top, that top lost its occluder.
+## - A top's square shuts in a light inside it, and the patio lamps are mounted on the pillars, with
+##   their light inside the pillar's top.
+## So every top is occluded here, as the tile set does (a full square on light bit 1), joined into one
+## rectangle per run of tops.
+func _build_wall_occluders() -> void:
+	if walls == null:
+		return
+	walls.occlusion_enabled = false
+	var old := walls.get_node_or_null("WallOccluders")
+	if old != null:
+		walls.remove_child(old)
+		old.free()
+	var holder := Node2D.new()
+	holder.name = "WallOccluders"
+	walls.add_child(holder)
+	var tile := Vector2(walls.tile_set.tile_size)
+	for run: Vector3i in _north_south_runs:
+		var top := run.y
+		while _face_cells.has(Vector2i(run.x, top - 1)) and not _top_cells.has(Vector2i(run.x, top - 1)):
+			top -= 1
+		var centre := (run.x + 0.5) * tile.x
+		_add_wall_occluder(holder, PackedVector2Array([
+			Vector2(centre, top * tile.y - JOINT_OVERLAP),
+			Vector2(centre, (run.z + 1) * tile.y + JOINT_OVERLAP)]), false)
+	var pillar_cells := {}
+	for cell: Vector2i in _pillar_tops:
+		pillar_cells[cell] = true
+		pillar_cells[cell + Vector2i.RIGHT] = true
+		_add_top_occluder(holder, cell, 2, PILLAR_TOP_CULL)
+	var cells: Array = _top_cells.keys().filter(func(cell: Vector2i) -> bool:
+		return not pillar_cells.has(cell))
+	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	var index := 0
+	while index < cells.size():
+		var first: Vector2i = cells[index]
+		var length := 1
+		while index + length < cells.size() and cells[index + length] == first + Vector2i(length, 0):
+			length += 1
+		_add_top_occluder(holder, first, length, OccluderPolygon2D.CULL_DISABLED)
+		index += length
+
+
+## A closed rectangle over `length` top cells running east from `first`.
+func _add_top_occluder(holder: Node2D, first: Vector2i, length: int,
+		cull: OccluderPolygon2D.CullMode) -> void:
+	var tile := Vector2(walls.tile_set.tile_size)
+	var corner := Vector2(first) * tile
+	var size := Vector2(tile.x * length, tile.y)
+	var shape := _add_wall_occluder(holder, PackedVector2Array([corner, corner + Vector2(size.x, 0.0),
+		corner + size, corner + Vector2(0.0, size.y)]), true)
+	shape.cull_mode = cull
+
+
+func _add_wall_occluder(holder: Node2D, points: PackedVector2Array, closed: bool) -> OccluderPolygon2D:
+	var shape := OccluderPolygon2D.new()
+	shape.closed = closed
+	shape.polygon = points
+	var occluder := LightOccluder2D.new()
+	occluder.occluder = shape
+	occluder.occluder_light_mask = WALL_OCCLUDER_MASK
+	holder.add_child(occluder)
+	return shape
 
 
 ## The walls are built here, at load, so the mesh the entity walks on is baked here too, from
@@ -48,6 +142,10 @@ func _build_walls() -> void:
 	if walls == null:
 		return
 	walls.clear()
+	_top_cells.clear()
+	_face_cells.clear()
+	_pillar_tops.clear()
+	_north_south_runs.clear()
 
 	# --- 1. Muros Perimetrales Exteriores (x = 2..68, y = 2..54) ---
 	_h_wall_interior(2, 68, 2)
@@ -112,6 +210,7 @@ func _h_wall_interior(x1: int, x2: int, y: int, openings: Array[int] = []) -> vo
 		walls.set_cell(Vector2i(x, y), 0, Vector2i((x % 4) + 4, 0))
 		walls.set_cell(Vector2i(x, y + 1), 0, Vector2i(x % 8, 1))
 		walls.set_cell(Vector2i(x, y + 2), 0, Vector2i(x % 8, 2))
+		_mark_east_west(x, y)
 
 
 func _h_wall_south(x1: int, x2: int, y: int, openings: Array[int] = []) -> void:
@@ -121,13 +220,28 @@ func _h_wall_south(x1: int, x2: int, y: int, openings: Array[int] = []) -> void:
 		walls.set_cell(Vector2i(x, y), 0, Vector2i((x % 4) + 4, 0))
 		walls.set_cell(Vector2i(x, y + 1), 0, Vector2i(x % 8, 3))
 		walls.set_cell(Vector2i(x, y + 2), 0, Vector2i(x % 8, 4))
+		_mark_east_west(x, y)
+
+
+func _mark_east_west(x: int, y: int) -> void:
+	_top_cells[Vector2i(x, y)] = true
+	_face_cells[Vector2i(x, y + 1)] = true
+	_face_cells[Vector2i(x, y + 2)] = true
 
 
 func _v_wall(x: int, y1: int, y2: int, openings: Array[int] = []) -> void:
+	var run_start := -1
 	for y in range(min(y1, y2), max(y1, y2) + 1):
 		if y in openings:
+			if run_start >= 0:
+				_north_south_runs.append(Vector3i(x, run_start, y - 1))
+			run_start = -1
 			continue
 		walls.set_cell(Vector2i(x, y), 0, Vector2i(y % 8, 2))
+		if run_start < 0:
+			run_start = y
+	if run_start >= 0:
+		_north_south_runs.append(Vector3i(x, run_start, max(y1, y2)))
 
 
 func _pillar(x: int, y: int) -> void:
@@ -135,3 +249,7 @@ func _pillar(x: int, y: int) -> void:
 	walls.set_cell(Vector2i(x + 1, y), 0, Vector2i(5, 0))
 	walls.set_cell(Vector2i(x, y + 1), 0, Vector2i(4, 2))
 	walls.set_cell(Vector2i(x + 1, y + 1), 0, Vector2i(5, 2))
+	_pillar_tops.append(Vector2i(x, y))
+	for column in [x, x + 1]:
+		_top_cells[Vector2i(column, y)] = true
+		_face_cells[Vector2i(column, y + 1)] = true
