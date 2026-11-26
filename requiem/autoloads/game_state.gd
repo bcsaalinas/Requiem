@@ -19,9 +19,9 @@ var is_praying: bool = false
 ## The accepted altar owns the ritual clock; presentation reads this source.
 var prayer_source: Node = null
 
-## Contador oficial de progreso para los 7 altares de la hacienda.
+## Contador oficial de progreso para los altares de la hacienda.
 var altars_completed: int = 0
-var total_altars: int = 7
+var total_altars: int = 3
 
 
 func begin_prayer(altar: Node) -> bool:

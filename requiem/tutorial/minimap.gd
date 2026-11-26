@@ -6,6 +6,7 @@ const LABEL_COLOR := Color("8d817b")
 var atlas: Node
 var terrain: Control
 var _title: Label
+var _map_hint: Label
 var _font := SystemFont.new()
 
 func _ready() -> void:
@@ -26,6 +27,10 @@ func _ready() -> void:
 	_title = _add_label(Vector2(9, 5))
 	var north := _add_label(Vector2(size.x - 16, 5))
 	north.text = "N"
+	_map_hint = _add_label(Vector2(9, size.y - 26))
+	_map_hint.text = "[M] Hacienda map"
+	_map_hint.add_theme_font_size_override("font_size", 16)
+	_map_hint.add_theme_color_override("font_color", UIPalette.CANDLE)
 	refresh()
 
 func _add_label(at: Vector2) -> Label:
@@ -43,4 +48,5 @@ func _add_label(at: Vector2) -> Label:
 
 func refresh() -> void:
 	_title.text = String(atlas.TITLES[atlas.game.zone]).to_upper()
+	_map_hint.visible = atlas.game.zone == atlas.game.MANSION_ZONE
 	terrain.queue_redraw()

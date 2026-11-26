@@ -22,8 +22,6 @@ func _ready() -> void:
 	check(mini.size.x <= 240 and mini.size.y <= 210, "Minimap stays compact")
 	check(mini.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Minimap does not intercept aiming or clicks")
 	check(not get_tree().paused and not PauseMenu.is_open, "Minimap does not pause gameplay")
-	check(game.hud.root.get_node_or_null("MapButton") == null, "Full-screen map button removed")
-	check(not game.has_method("_toggle_map"), "Full-screen map entry point removed")
 	check(map.explored.has("bedroom") and not map.explored.has("house"), "Exploration starts locally")
 	var terrain: Control = mini.terrain
 	var fixed_landmark: Vector2 = game.player.global_position + Vector2(80, 0)
@@ -36,7 +34,7 @@ func _ready() -> void:
 	map_key.physical_keycode = KEY_M
 	map_key.pressed = true
 	game._input(map_key)
-	check(not get_tree().paused, "M no longer opens or pauses a large map")
+	check(not get_tree().paused, "The Hacienda plan does not open in the tutorial")
 	game.enter_zone("house", Vector2(5744, 830), false)
 	map._process(0.2)
 	check(map.selected == "house", "Zone transitions immediately update minimap")
@@ -67,6 +65,31 @@ func _ready() -> void:
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/tmp/requiem-minimap-after.png")
+	game.enter_zone("mansion_ground", game.world.marker("mansion_ground", "SpawnEntrance"), false)
+	for frame in range(4):
+		await get_tree().physics_frame
+	var mansion: Node2D = game.world.zones["mansion_ground"]
+	var navigation := mansion.get_node("MansionNavigation") as NavigationRegion2D
+	var nav_map := navigation.get_navigation_map()
+	var study_at: Vector2 = game.world.interactables["altar_6"]["position"]
+	var approach := NavigationServer2D.map_get_closest_point(nav_map, study_at)
+	var route := NavigationServer2D.map_get_path(nav_map, game.player.global_position, approach, true)
+	check(not route.is_empty() and route[-1].distance_to(study_at) < 85.0, "The study altar is reachable from the main gate")
+	game._input(map_key)
+	check(map.plan.visible, "M opens the Hacienda plan")
+	check(not game.world.zones.has("mansion_upper") and not game.world.interactables.has("stairs_to_upper"),
+		"The playable Hacienda has a single floor and no stairs")
+	for id: String in game.mansion_story.ALTARS:
+		var altar: Node = game.world.interactables[id]["node"]
+		check(game.world.zones["mansion_ground"].is_ancestor_of(altar), "The plan's altar %s is on the ground floor" % id)
+		check(game.mansion_story.offering_status(id) == "Offering still missing", "The plan lists missing offerings without a location")
+	check(get_tree().paused and not PauseMenu.is_open, "Reading the plan pauses gameplay")
+	await get_tree().process_frame
+	if "--capture-map" in OS.get_cmdline_user_args():
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/tmp/requiem-hacienda-ground.png")
+	game._input(map_key)
+	check(not map.plan.visible and not get_tree().paused, "Closing the plan resumes play")
 	game.queue_free()
 	await get_tree().process_frame
 	for player in MusicDirector.get_children():

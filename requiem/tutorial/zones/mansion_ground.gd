@@ -86,16 +86,16 @@ func _build_walls() -> void:
 	# Muro Sur de Capilla y Biblioteca hacia el Patio (y = 16..18)
 	_h_wall_interior(26, 56, 16, [33, 34, 48, 49])
 
-	# --- 5. Ala Este: Gran Salón de Baile, Sala de Música, Escaleras y Salón Sur ---
+	# --- 5. Ala Este: Gran Salón de Baile, Sala de Música, Estudio y Salón Sur ---
 	# Muro Oeste inferior del Salón de Baile (x = 56, y = 16..24)
 	_v_wall(56, 16, 24, [20, 21])
 	# Muro Oeste hacia el Patio (x = 50, y = 18..40)
 	_v_wall(50, 18, 40, [20, 21, 29, 30, 37, 38])
 	# Muro entre Salón de Baile y Sala de Música (y = 24..26)
 	_h_wall_interior(50, 68, 24, [53, 54, 61, 62])
-	# Muro entre Sala de Música y Escaleras (y = 33..35)
+	# Muro entre Sala de Música y Estudio (y = 33..35)
 	_h_wall_interior(50, 68, 33, [55, 56])
-	# Muro entre Escaleras y Salón Sur (y = 40..42)
+	# Muro entre Estudio y Salón Sur (y = 40..42)
 	_h_wall_interior(50, 68, 40, [55, 56])
 
 	# --- 6. Columnas de Cantera del Patio Central ---

@@ -2,7 +2,6 @@
 
 [ext_resource type="Texture2D" path="res://assets/art/props/deco_rug_runner.png" id="2_runner"]
 [ext_resource type="Texture2D" path="res://assets/art/props/deco_rug_room.png" id="3_sage"]
-[ext_resource type="Texture2D" path="res://assets/art/props/deco_stair_flight.png" id="stairs_art"]
 [ext_resource type="TileSet" uid="uid://bttuq1yxvpchf" path="res://level/tiles/house_walls.tres" id="4_walls"]
 [ext_resource type="PackedScene" uid="uid://bil3hphv412cw" path="res://level/door/door_front.tscn" id="5_doorfront"]
 [ext_resource type="PackedScene" uid="uid://dxvsctji3ew3y" path="res://level/door/door_side.tscn" id="6_doorside"]
@@ -27,9 +26,6 @@
 [ext_resource type="PackedScene" path="res://level/props/stone_fountain.tscn" id="fountain"]
 [ext_resource type="Texture2D" path="res://assets/art/ritual/ritual_seal.png" id="prayer_seal"]
 [ext_resource type="Texture2D" path="res://assets/art/ritual/ritual_altar_dressing.png" id="altar_dressing"]
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_stairs"]
-size = Vector2(96, 96)
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_ground"]
 vertices = PackedVector2Array(64, 64, 2208, 64, 2208, 1760, 64, 1760)
@@ -114,7 +110,7 @@ y_sort_enabled = true
 [node name="MansionMainPorton" parent="Doors" instance=ExtResource("5_doorfront")]
 position = Vector2(1120, 1760)
 locked = true
-locked_label = "Bolted from the outside. Pray at the seven altars."
+locked_label = "Bolted from the outside. Complete the three dedications."
 metadata/interaction_id = "mansion_main_porton"
 metadata/interaction_label = "The gate is sealed"
 metadata/interaction_offset = Vector2(0, -48)
@@ -278,22 +274,22 @@ metadata/interaction_id = "door_music_patio"
 metadata/interaction_label = "Out to the fountain courtyard"
 metadata/interaction_offset = Vector2(0, -32)
 
-[node name="MusicToStairsDoor" parent="Doors" instance=ExtResource("5_doorfront")]
+[node name="MusicToStudyDoor" parent="Doors" instance=ExtResource("5_doorfront")]
 position = Vector2(1792, 1152)
-metadata/interaction_id = "door_music_stairs"
-metadata/interaction_label = "To the main stairs"
+metadata/interaction_id = "door_music_study"
+metadata/interaction_label = "Into the study"
 metadata/interaction_offset = Vector2(0, -48)
 
-[node name="StairsToPatioDoor" parent="Doors" instance=ExtResource("6_doorside")]
+[node name="StudyToPatioDoor" parent="Doors" instance=ExtResource("6_doorside")]
 position = Vector2(1616, 1248)
 start_open = true
-metadata/interaction_id = "door_stairs_patio"
+metadata/interaction_id = "door_study_patio"
 metadata/interaction_label = "Out to the fountain courtyard"
 metadata/interaction_offset = Vector2(0, -32)
 
-[node name="StairsToSouthSalonDoor" parent="Doors" instance=ExtResource("5_doorfront")]
+[node name="StudyToSouthSalonDoor" parent="Doors" instance=ExtResource("5_doorfront")]
 position = Vector2(1792, 1376)
-metadata/interaction_id = "door_stairs_south_salon"
+metadata/interaction_id = "door_study_south_salon"
 metadata/interaction_label = "Into the south parlour"
 metadata/interaction_offset = Vector2(0, -48)
 
@@ -357,9 +353,8 @@ energy = 1.1
 texture_scale = 1.35
 texture = ExtResource("route_light")
 
-[node name="StairRouteLight" type="PointLight2D" parent="Props"]
-enabled = false
-position = Vector2(1992, 1216)
+[node name="StudyRouteLight" type="PointLight2D" parent="Props"]
+position = Vector2(2024, 1224)
 color = Color(0.95, 0.76, 0.47, 1)
 energy = 1.1
 texture_scale = 1.35
@@ -393,13 +388,6 @@ position = Vector2(176, 1248)
 [node name="AntecomedorDesk" parent="Props" instance=ExtResource("10_desk")]
 position = Vector2(576, 1120)
 
-[node name="Altar2_Cocina" parent="Props" instance=ExtResource("8_altar")]
-position = Vector2(224, 832)
-altar_name = "Hearth altar"
-metadata/interaction_id = "altar_2"
-metadata/interaction_label = "Pray at the hearth altar (hold)"
-metadata/interaction_offset = Vector2(0, -20)
-
 [node name="CocinaFogon" parent="Props" instance=ExtResource("21_stove")]
 position = Vector2(176, 688)
 
@@ -413,21 +401,6 @@ kind = "battery"
 lift = 50.0
 metadata/interaction_id = "battery_kitchen"
 metadata/interaction_label = "Take the spare battery"
-
-[node name="Altar3_Storage" parent="Props" instance=ExtResource("8_altar")]
-position = Vector2(224, 480)
-altar_name = "Granary altar"
-metadata/interaction_id = "altar_3"
-metadata/interaction_label = "Pray at the granary altar (hold)"
-metadata/interaction_offset = Vector2(0, -20)
-
-[node name="GrainMeasure" type="Sprite2D" parent="Props/Altar3_Storage"]
-texture_filter = 1
-position = Vector2(-24, -46)
-scale = Vector2(0.4, 0.4)
-texture = ExtResource("altar_dressing")
-hframes = 4
-frame = 3
 
 [node name="TrojeBarrels" parent="Props" instance=ExtResource("25_barrels")]
 position = Vector2(192, 224)
@@ -526,29 +499,20 @@ metadata/interaction_id = "chest_south_salon"
 metadata/interaction_label = "Open the chest"
 position = Vector2(2080, 1456)
 
-[node name="StairsToUpper" type="Area2D" parent="Props"]
-position = Vector2(2048, 1216)
-collision_layer = 1
-collision_mask = 1
-metadata/interaction_id = "stairs_to_upper"
-metadata/interaction_label = "Up to the upper floor"
-metadata/interaction_offset = Vector2(0, 20)
+[node name="StudyAltar" parent="Props" instance=ExtResource("8_altar")]
+position = Vector2(2064, 1232)
+altar_name = "Study altar"
+metadata/interaction_id = "altar_6"
+metadata/interaction_label = "Pray at the study altar (hold)"
+metadata/interaction_offset = Vector2(0, -20)
 
-[node name="StairFlight" type="Sprite2D" parent="Props/StairsToUpper"]
-texture_filter = 1
-scale = Vector2(0.4, 0.4)
-texture = ExtResource("stairs_art")
-
-[node name="Shape" type="CollisionShape2D" parent="Props/StairsToUpper"]
-shape = SubResource("RectangleShape2D_stairs")
+[node name="StudyDesk" parent="Props" instance=ExtResource("10_desk")]
+position = Vector2(1952, 1228)
 
 [node name="Markers" type="Node2D" parent="."]
 
 [node name="SpawnEntrance" type="Marker2D" parent="Markers"]
 position = Vector2(1120, 1632)
-
-[node name="SpawnFromUpper" type="Marker2D" parent="Markers"]
-position = Vector2(1888, 1216)
 
 [node name="EntitySpawn" type="Marker2D" parent="Markers"]
 position = Vector2(1984, 512)

@@ -317,7 +317,7 @@ func _ready() -> void:
 	game.interact("front_door")
 	await frames(4)
 	check(game.zone=="loop","Return doorway leads to the impossible room")
-	check(step_audio.surface==&"wood" and game.ZONE_SURFACE.size()==7,"In the last room she walks on wood: every zone has its surface")
+	check(step_audio.surface==&"wood" and game.ZONE_SURFACE.size()==6,"In the last room she walks on wood: every zone has its surface")
 	check(not game.entity.active,"Return visit preserves the aftermath")
 	# The last door of the impossible hallway is the way into the Hacienda, with all she carries.
 	var gear := [game.has_flashlight, game.batteries, game.thrower.rocks]
@@ -330,7 +330,8 @@ func _ready() -> void:
 	check(game.player.position.distance_to(game.world.marker("mansion_ground","SpawnEntrance"))<4.0,"She arrives at the Hacienda's entrance")
 	check([game.has_flashlight, game.batteries, game.thrower.rocks]==gear,"Her light, batteries and stones come with her")
 	check(game.entity.visible and not game.entity.active and game.mansion_grace>0.0,"The Hacienda's entity is there, and waits a moment before it walks")
-	check(game.hud.altars_tracker.visible and GameState.altars_completed==0,"The altar count shows in the Hacienda, at none")
+	check(game.hud.altars_tracker.visible and GameState.altars_completed==0 and GameState.total_altars==3,
+		"The Hacienda starts with three dedications and none completed")
 	check(game.checkpoint.zone=="mansion_ground" and step_audio.surface==&"wood","Arriving is a checkpoint, and she walks on wood")
 	check(game.field_map.sheet.visible and game.field_map.TITLES.has(game.zone),"The minimap is up in the Hacienda")
 	check(not game.dialogue.is_empty(), "Viv points out the courtyard when she arrives")
@@ -354,10 +355,9 @@ func _ready() -> void:
 	await frames(3)
 	check(not GameState.is_praying, "The dry fountain requires an offering before prayer")
 	Input.action_release("pray")
-	at_interaction("fountain_dedication", Vector2(0, 25))
 	at_interaction("fountain_marigold", Vector2(0, 25))
 	at_interaction("altar_1", Vector2(0, 40))
-	check(altar.offering_placed and altar.offering_display.visible, "The marigold appears on the altar after placement")
+	check(altar.offering_placed and altar.offering_display.visible, "The marigold can be placed without reading the fountain note")
 	await frames(3)
 	game.player.position=game.world.interactables["altar_1"]["position"]+Vector2(0,40)
 	game.player.velocity=Vector2.ZERO
@@ -390,25 +390,24 @@ func _ready() -> void:
 	check(game.nearest!="altar_1","An altar already prayed at offers no prompt")
 	altar.is_completed=false
 	game.entity.active=false
-	game._take_stairs("stairs_to_upper")
-	check(game.zone=="mansion_ground","The chapel dedication opens the stairs")
-	game.world.interactables["altar_4"]["node"].is_completed=true
-	game._take_stairs("stairs_to_upper")
-	await frames(6)
-	check(game.zone=="mansion_upper" and game.entity.visible,"The stairs lead to the upper floor, where it also walks")
-	await frames(2)
-	check(game.field_map.selected=="mansion_upper" and game.field_map.explored.has("mansion_upper"),"The minimap follows her upstairs")
-	game.entity.active=false
-	game._take_stairs("stairs_to_ground")
-	await frames(6)
-	check(game.zone=="mansion_ground","...and back down to the ground floor")
-	game.entity.active=false
+	at_interaction("study_letter", Vector2(0, 25))
+	check(game.hud.subtitle.text.contains("study altar"), "Picking up the letter names its destination")
+	var study: Node2D = game.world.interactables["altar_6"]["node"]
+	at_interaction("altar_6", Vector2(0, 40))
+	check(game.zone == "mansion_ground" and study.can_begin_prayer(),
+		"The study altar on the only floor can be prayed at first, without a note or key")
+	study._interaccion_completada()
 	var porton: Door = game.world.interactables["mansion_main_porton"]["node"]
 	at_interaction("mansion_main_porton",Vector2(0,-60))
-	check(porton.locked and not game.complete,"The main gate stays sealed until the altars are prayed at")
-	GameState.altars_completed=GameState.total_altars-1
-	GameState.register_altar_prayed(game.world.interactables["altar_1"]["node"])
-	check(not porton.locked,"With all seven altars lit the gate's bolt opens")
+	check(porton.locked and not game.complete,"The main gate stays sealed until all three dedications")
+	at_interaction("chapel_rosary", Vector2(0, 25))
+	var chapel: Node2D = game.world.interactables["altar_4"]["node"]
+	at_interaction("altar_4", Vector2(0, 40))
+	check(chapel.can_begin_prayer(), "The chapel altar can be prayed at before the fountain")
+	chapel._interaccion_completada()
+	check(porton.locked, "Two dedications do not open the gate")
+	altar._interaccion_completada()
+	check(not porton.locked,"The third dedication opens the main gate")
 	GameState.reset()
 	check(GameState.altars_completed==GameState.total_altars,"A retry keeps the altars she has prayed at")
 	at_interaction("mansion_main_porton",Vector2(0,-60))

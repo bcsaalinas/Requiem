@@ -22,8 +22,7 @@ func _draw() -> void:
 		var screen := Rect2(project_point(region.position + rect.position), rect.size * ZOOM)
 		if not screen.intersects(Rect2(Vector2.ZERO, size)): continue
 		draw_rect(screen, Color("272323"))
-	if not _walls.has(zone): _cache_walls(zone_node, zone)
-	for polygon in _walls[zone]:
+	for polygon in wall_polygons(zone):
 		var center := Vector2.ZERO
 		for point in polygon: center += point
 		center /= polygon.size()
@@ -56,7 +55,9 @@ func _draw_door(point: Vector2) -> void:
 	draw_rect(Rect2(point - Vector2(3, 3), Vector2(7, 7)), Color("161414"))
 	draw_rect(Rect2(point - Vector2(2, 2), Vector2(5, 5)), Color("a8844f"), false, 1)
 
-func _cache_walls(zone_node: Node2D, zone: String) -> void:
+func wall_polygons(zone: String) -> Array[PackedVector2Array]:
+	if _walls.has(zone): return _walls[zone]
+	var zone_node: Node2D = atlas.game.world.zones[zone]
 	var polygons: Array[PackedVector2Array] = []
 	var walls := zone_node.get_node_or_null("Walls") as TileMapLayer
 	if walls != null:
@@ -69,6 +70,7 @@ func _cache_walls(zone_node: Node2D, zone: String) -> void:
 					polygon.append(walls.to_global(walls.map_to_local(cell) + point))
 				if polygon.size() >= 3: polygons.append(polygon)
 	_walls[zone] = polygons
+	return polygons
 
 func _draw_trees(zone: Node2D) -> void:
 	var props := zone.get_node_or_null("Props")

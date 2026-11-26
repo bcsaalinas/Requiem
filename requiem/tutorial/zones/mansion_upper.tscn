@@ -19,7 +19,6 @@
 [ext_resource type="PackedScene" uid="uid://fca7ggvxgv5d" path="res://level/props/armchair.tscn" id="23_pew"]
 [ext_resource type="PackedScene" path="res://level/props/standing_lamp.tscn" id="26_clock"]
 [ext_resource type="Script" path="res://tutorial/zones/mansion_upper.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/art/ritual/ritual_altar_dressing.png" id="altar_dressing"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_void_n"]
 size = Vector2(576, 32)
@@ -303,13 +302,6 @@ lift = 60.0
 metadata/interaction_id = "battery_study"
 metadata/interaction_label = "Take the spare battery"
 
-[node name="Altar5_Estudio" parent="Props" instance=ExtResource("8_altar")]
-position = Vector2(1120, 240)
-altar_name = "Altar of the ancestors"
-metadata/interaction_id = "altar_5"
-metadata/interaction_label = "Pray to the ancestors (hold)"
-metadata/interaction_offset = Vector2(0, -20)
-
 [node name="Altar5PewL" parent="Props" instance=ExtResource("23_pew")]
 position = Vector2(992, 416)
 
@@ -382,20 +374,6 @@ script = ExtResource("16_art")
 kind = "rocks"
 metadata/interaction_id = "rocks_living"
 metadata/interaction_label = "Take 3 stones"
-
-[node name="Altar7_Costura" parent="Props" instance=ExtResource("8_altar")]
-position = Vector2(1152, 1568)
-altar_name = "Loft altar"
-metadata/interaction_id = "altar_7"
-metadata/interaction_label = "Pray at the loft altar (hold)"
-metadata/interaction_offset = Vector2(0, -20)
-
-[node name="EmbroideryHoop" type="Sprite2D" parent="Props/Altar7_Costura"]
-texture_filter = 1
-position = Vector2(-24, -46)
-scale = Vector2(0.4, 0.4)
-texture = ExtResource("altar_dressing")
-hframes = 4
 
 [node name="SewingDesk" parent="Props" instance=ExtResource("10_desk")]
 position = Vector2(864, 1632)

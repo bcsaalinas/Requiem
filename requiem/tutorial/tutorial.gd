@@ -76,7 +76,6 @@ const ZONE_AMBIENCE_PATHS := {
 	"house": "res://assets/audio/410746__simo170075__basement-ambience.wav",
 	"loop": "res://assets/audio/410746__simo170075__basement-ambience.wav",
 	"mansion_ground": "res://assets/audio/410746__simo170075__basement-ambience.wav",
-	"mansion_upper": "res://assets/audio/410746__simo170075__basement-ambience.wav",
 }
 ## What Viv walks on in each zone. Her steps take their sounds from the set of that surface
 ## (assets/audio/viv/steps_wood/, steps_forest/); see player/footstep_audio.gd.
@@ -87,7 +86,6 @@ const ZONE_SURFACE := {
 	"house": &"wood",
 	"loop": &"wood",
 	"mansion_ground": &"wood",
-	"mansion_upper": &"wood",
 }
 ## Compensacion de volumen POR PISTA (no por zona: house/loop comparten
 ## archivo y compensacion). Cada archivo real trae un nivel de grabacion muy
@@ -108,7 +106,6 @@ const ZONE_AMBIENCE_VOLUME_DB := {
 	"house": 3.5,
 	"loop": 3.5,
 	"mansion_ground": 3.5,
-	"mansion_upper": 3.5,
 }
 ## Sounds the player makes; the parents and the forest only react to these.
 const PLAYER_SOUNDS := [NoiseManager.SourceType.FOOTSTEP, NoiseManager.SourceType.SPRINT,
@@ -129,21 +126,17 @@ const PARENT_CATCH_POOL_ENERGY := Vector2(2.4, 1.7)
 const HALL_STIR_MARGIN := 0.75
 ## Doors that lead to another zone when the player walks through the open doorway.
 const ZONE_DOORS := ["bedroom_exit", "hall_back", "hall_exit", "forest_back", "front_door", "loop_end"]
-## The Hacienda: the first night after the tutorial, on two floors joined by the stairs.
-const MANSION_ZONES := ["mansion_ground", "mansion_upper"]
+## The Hacienda is the first night after the tutorial.
+const MANSION_ZONE := MansionStory.ZONE
 ## The first house is where "it listens before it hunts" is learned, so its ears are gentler
 ## there: a noise is clearly heard (a hunt) within its radius x HOUSE_CLEAR_GAIN and barely
 ## heard (it comes to check) within x HOUSE_FAINT_GAIN. In the Hacienda it has the entity
 ## scene's own values (2.0 and 3.5). See docs/ENTITY_REDESIGN.md.
 const HOUSE_CLEAR_GAIN := 1.5
 const HOUSE_FAINT_GAIN := 2.5
-## Where its patrol starts on each floor, how many patrol points the floor has, and how long it
-## waits before it starts to move once she arrives (seconds).
-const MANSION_ENTITY := {
-	"mansion_ground": {"spawn": "EntitySpawn", "points": 8, "grace": 6.0},
-	"mansion_upper": {"spawn": "Patrol1", "points": 6, "grace": 4.0},
-}
-## The name the house voice knows a floor of the Hacienda by (it has no rooms of its own).
+const MANSION_PATROL_POINTS := 8
+const MANSION_GRACE_TIME := 6.0
+## The name the house voice knows the Hacienda by.
 const HACIENDA_VOICE := "hacienda"
 ## Beyond the end of the forest trail she simply walks on to the house: this far past the last
 ## petals (px, along the trail) the forest hands over without a key press.
@@ -154,7 +147,7 @@ const FieldMap := preload("res://tutorial/field_map.gd")
 ## The ground outside the house's south wall, porch included (house coordinates).
 const HOUSE_EXTERIOR: Array[Vector2] = [Vector2(0, 744), Vector2(1280, 744), Vector2(1280, 960), Vector2(0, 960)]
 @export_category("Entry")
-@export_enum("bedroom", "hallway", "forest", "house", "loop", "mansion_ground", "mansion_upper") var start_zone: String = "bedroom"
+@export_enum("bedroom", "hallway", "forest", "house", "loop", "mansion_ground") var start_zone: String = "bedroom"
 @export_group("Validation")
 @export var test_mode := false
 @onready var world: Node2D = $TutorialWorld
@@ -318,10 +311,6 @@ func _ready() -> void:
 	GameState.prayer_ended.connect(_on_mansion_prayer_ended)
 	GameState.altar_completed.connect(_on_altar_prayed)
 	GameState.all_altars_completed.connect(_on_all_altars_prayed)
-	for stairs_id: String in ["stairs_to_upper", "stairs_to_ground"]:
-		if world.interactables.has(stairs_id):
-			var stairs := world.interactables[stairs_id]["node"] as Area2D
-			if stairs != null: stairs.body_entered.connect(_on_stairs_entered.bind(stairs_id))
 	entity.caught.connect(_caught)
 	world.zones["forest"].get_node("Ranger").caught.connect(_on_ranger_caught)
 	world.zones["forest"].get_node("Ranger").spotted.connect(_on_ranger_spotted)
@@ -420,7 +409,7 @@ func enter_zone(next_zone: String, spawn := Vector2.INF, save := true, arrival_d
 	ambient_reply_cooldown=0
 	world.set_house_danger(attack_finished)
 	var start_markers:={"bedroom":"SpawnStart","hallway":"SpawnFromBedroom","forest":"SpawnFromHome","house":"SpawnFromForest","loop":"SpawnFromHouse",
-		"mansion_ground":"SpawnEntrance","mansion_upper":"SpawnFromStairs"}
+		"mansion_ground":"SpawnEntrance"}
 	if spawn==Vector2.INF:
 		spawn=world.marker(zone,start_markers[zone])
 	player.position=spawn
@@ -438,7 +427,7 @@ func enter_zone(next_zone: String, spawn := Vector2.INF, save := true, arrival_d
 	player.get_node("PlayerAim").reset_pose()
 	_frame_camera()
 	var stage_for_zone:={"bedroom":"ki","hallway":"ki","forest":"sho","house":"ketsu" if attack_finished else "ten","loop":"ketsu",
-		"mansion_ground":"ketsu","mansion_upper":"ketsu"}
+		"mansion_ground":"ketsu"}
 	stage=stage_for_zone[zone]
 	stage_changed.emit(stage)
 	var zone_stream := load(ZONE_AMBIENCE_PATHS[zone]) as AudioStream
@@ -457,8 +446,9 @@ func enter_zone(next_zone: String, spawn := Vector2.INF, save := true, arrival_d
 	if field_map != null and field_map.sheet != null:
 		field_map.selected = zone
 		field_map.record_position()
-	hud.show_altars_tracker(zone in MANSION_ZONES)
-	if zone in MANSION_ZONES:
+		field_map.sheet.refresh()
+	hud.show_altars_tracker(zone == MANSION_ZONE)
+	if zone == MANSION_ZONE:
 		hud.set_altars_count(GameState.altars_completed, GameState.total_altars)
 	world.zones["forest"].get_node("Ranger").active = zone == "forest"
 	if zone == "forest":
@@ -482,7 +472,7 @@ func _configure_entity() -> void:
 		_entity_ears = Vector2(entity.clear_gain, entity.faint_gain)
 	if _entity_stop_chance < 0.0:
 		_entity_stop_chance = entity.patrol_stop_chance
-	var first_house := zone not in MANSION_ZONES
+	var first_house := zone != MANSION_ZONE
 	entity.clear_gain = HOUSE_CLEAR_GAIN if first_house else _entity_ears.x
 	entity.faint_gain = HOUSE_FAINT_GAIN if first_house else _entity_ears.y
 	# The Director and the stops mid-way belong to the Hacienda: the first house is six
@@ -520,21 +510,20 @@ func _configure_entity() -> void:
 		unease_reply=-1
 		# With the key already in her pocket (a retry) it is on its way at once.
 		if has_key: _begin_presence()
-	elif zone in MANSION_ZONES:
+	elif zone == MANSION_ZONE:
 		# In the Hacienda it is there from the start: it stands where its patrol begins and
 		# starts to walk it a few seconds after she arrives.
-		var floor_plan: Dictionary = MANSION_ENTITY[zone]
 		var mansion_points: Array[Vector2] = []
-		for index in range(1, int(floor_plan["points"]) + 1):
+		for index in range(1, MANSION_PATROL_POINTS + 1):
 			mansion_points.append(world.marker(zone, "Patrol%d" % index))
-		# What it learned from the hunts she escaped lasts the night: the stairs do not undo it.
+		# What it learned from the hunts she escaped lasts the night.
 		# A death does (and it never learns from one).
-		var learned: int = entity.persistence if (_entity_zone in MANSION_ZONES and not resetting) else 0
-		entity.reset_encounter(world.marker(zone, String(floor_plan["spawn"])), mansion_points)
+		var learned: int = entity.persistence if (_entity_zone == MANSION_ZONE and not resetting) else 0
+		entity.reset_encounter(world.marker(zone, "EntitySpawn"), mansion_points)
 		entity.persistence = mini(learned, entity.persistence_max)
 		entity.get_node("CollisionShape2D").set_deferred("disabled", false)
 		entity.show()
-		mansion_grace = float(floor_plan["grace"])
+		mansion_grace = MANSION_GRACE_TIME
 	_entity_zone = zone
 
 ## Its own sounds start: the heard phase, which ends with it standing in the house.
@@ -567,9 +556,9 @@ func _play_stream(stream: AudioStream, at: Vector2, volume: float) -> void:
 ## come from the places of the entity's patrol on this floor, never from right beside her
 ## (house_min_distance_u), and only while the entity is far and calm (the house voice's gates).
 func _enter_house_voice() -> void:
-	if zone in MANSION_ZONES:
+	if zone == MANSION_ZONE:
 		var places: Array[Vector2] = []
-		for index in range(1, int(MANSION_ENTITY[zone]["points"]) + 1):
+		for index in range(1, MANSION_PATROL_POINTS + 1):
 			places.append(world.marker(zone, "Patrol%d" % index))
 		HouseVoice.enter({HACIENDA_VOICE: places}, func() -> String: return "", player)
 		HouseVoice.story_holds = false
@@ -677,7 +666,7 @@ func _process(delta: float) -> void:
 	if arrival_place!=Vector2.INF: _tick_arrival(delta)
 	if mansion_grace > 0.0:
 		mansion_grace -= delta
-		if mansion_grace <= 0.0 and zone in MANSION_ZONES and not complete and entity.visible:
+		if mansion_grace <= 0.0 and zone == MANSION_ZONE and not complete and entity.visible:
 			entity.active = true
 	if zone=="hallway": _tick_hallway(delta)
 	if zone == "forest" and _past_forest_exit():
@@ -814,6 +803,19 @@ func _safe_light_at(point: Vector2) -> SafeLight:
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	var key: int=event.physical_keycode if event.physical_keycode!=0 else event.keycode
+	if field_map != null and field_map.plan.visible:
+		if key in [KEY_M, KEY_ESCAPE, KEY_H]:
+			field_map.plan.hide()
+			_set_paused(false)
+		get_viewport().set_input_as_handled()
+		return
+	if key == KEY_M and not _paused and zone == MANSION_ZONE and not resetting \
+			and not complete and not GameState.is_dead and not GameState.is_praying \
+			and dialogue.is_empty() and sequence == "":
+		field_map.plan.open()
+		_set_paused(true)
+		get_viewport().set_input_as_handled()
+		return
 	if key in [KEY_H,KEY_ESCAPE]:
 		_toggle_pause()
 		get_viewport().set_input_as_handled()
@@ -905,8 +907,8 @@ func _prompt_without_key(id: String) -> bool:
 func _interaction_distance(id: String) -> float:
 	var entry: Dictionary = world.interactables[id]
 	var distance := player.global_position.distance_to(entry["position"])
-	# The prompt is drawn above the leaf. Use the doorway too so both sides can reach the lock.
-	if id == "front_door" or not mansion_story.key_for_door(id).is_empty():
+	# The front door prompt is above the leaf. Let Viv reach the lock from both sides.
+	if id == "front_door":
 		var door: Door = entry["node"]
 		distance = minf(distance, player.global_position.distance_to(door.global_position))
 	return distance
@@ -923,8 +925,6 @@ func interaction_available(id: String) -> bool:
 func interaction_label(id: String) -> String:
 	var story_label := mansion_story.label(id)
 	if not story_label.is_empty(): return story_label
-	if id == "stairs_to_upper" and not mansion_story.completed("altar_4"):
-		return "Check the stair gate"
 	if id=="window" and window_broken: return "Reach in for the latch"
 	if id=="front_door" and attack_finished and not key_used: return "Unlock front door" if has_key else "Try the door"
 	if id=="front_door" and door_unlocked: return "Open"
@@ -938,12 +938,12 @@ func interact(id: String) -> void:
 	# Distance validation is shared by normal input and tests; no remote interactions.
 	if _interaction_distance(id) > 85.0: return
 	var target: Node = world.interactables[id]["node"]
-	if zone in MANSION_ZONES and mansion_story.interact(id): return
+	if zone == MANSION_ZONE and mansion_story.interact(id): return
 	_player_visual("play_pickup")
 	if target.get_script() == Chest:
 		_open_chest(id,target)
 		return
-	if zone in MANSION_ZONES and _interact_mansion(id, target): return
+	if zone == MANSION_ZONE and _interact_mansion(id, target): return
 	match id:
 		"abuela_note":
 			show_dialogue(["My dear, I left the flashlight beside this note. Remember to turn it off when you do not need it. — Abuela"] )
@@ -1214,7 +1214,7 @@ func _on_rock_landed(at: Vector2) -> void:
 ## The screen closes in as the hunting entity comes near. Only while it hunts: then its breathing
 ## is already loud, so the vignette never gives away a silent patrol behind a wall.
 func _update_threat_presentation() -> void:
-	var hunting_house: bool = (zone=="house" or zone in MANSION_ZONES) and entity.active and entity.visible \
+	var hunting_house: bool = (zone=="house" or zone == MANSION_ZONE) and entity.active and entity.visible \
 		and entity.get_state_name()=="HUNT"
 	var pressure := 0.0
 	if hunting_house:
@@ -1621,7 +1621,7 @@ func _go_through(id: String) -> void:
 			caption("[The house shifts]")
 			show_dialogue([
 				"VIV: This door was supposed to lead outside. The gate here is sealed.",
-				"VIV: There's a light in the courtyard. I should see what's there.",
+				"VIV: There’s a light in the courtyard. I can check the floor plan with M.",
 			])
 	door.snap(false)
 
@@ -1755,8 +1755,12 @@ func _toggle_fullscreen() -> void:
 	Preferences.set_fullscreen(not Preferences.fullscreen)
 
 func _toggle_pause() -> void:
-	_paused = not _paused
-	PauseMenu.set_open(_paused)
+	PauseMenu.set_open(not _paused)
+	_set_paused(not _paused)
+
+
+func _set_paused(value: bool) -> void:
+	_paused = value
 	process_mode = Node.PROCESS_MODE_ALWAYS if _paused else Node.PROCESS_MODE_INHERIT
 	for child in get_children():
 		if _paused:
@@ -1816,7 +1820,7 @@ func _interact_mansion(id: String, target: Node) -> bool:
 	if id == "mansion_main_porton":
 		var porton := target as Door
 		if GameState.altars_completed < GameState.total_altars:
-			say("Sealed from the outside. The seven altars have to be prayed at first.", 5.0)
+			say("Sealed from the outside. Complete the three dedications. [M] Map", 5.0)
 			play_sound("door", player.position)
 			caption("[The gate rattles]")
 		elif not complete:
@@ -1826,9 +1830,6 @@ func _interact_mansion(id: String, target: Node) -> bool:
 			porton.locked = false
 			porton.open(breath.is_holding)
 			_begin_mansion_epilogue()
-		return true
-	if id.begins_with("stairs_to_"):
-		_take_stairs(id)
 		return true
 	if id.begins_with("altar_"):
 		return true      # the altar itself takes the held key (level/props/mansion_altar.gd)
@@ -1850,25 +1851,6 @@ func _interact_mansion(id: String, target: Node) -> bool:
 			_animate_rocks(target.global_position)
 		return true
 	return false
-
-## Stairs join the two floors: stepping onto them (or the prompt) takes her to the other one.
-func _on_stairs_entered(body: Node2D, id: String) -> void:
-	if body == player and not resetting and dialogue.is_empty():
-		_take_stairs.call_deferred(id)
-
-func _take_stairs(id: String) -> void:
-	if resetting: return
-	if id == "stairs_to_upper" and zone == "mansion_ground":
-		if not mansion_story.completed("altar_4"):
-			say("The stair gate is sealed. The chapel altar may open it.", 5.0)
-			return
-		enter_zone("mansion_upper", world.marker("mansion_upper", "SpawnFromStairs"))
-	elif id == "stairs_to_ground" and zone == "mansion_upper":
-		enter_zone("mansion_ground", world.marker("mansion_ground", "SpawnFromUpper"))
-	else:
-		return
-	play_sound("door", player.position)
-	caption("[Stairs creak]")
 
 func _on_mansion_prayer_started(altar: Node) -> void:
 	var id := String(altar.get_meta("interaction_id", ""))
@@ -1915,7 +1897,7 @@ func _finish_mansion_epilogue() -> void:
 
 func _on_all_altars_prayed() -> void:
 	hud.set_altars_count(GameState.total_altars, GameState.total_altars)
-	say("All seven altars are lit. The bolt on the main gate has opened.", 8.0)
+	say("All three altars are lit. Return to the main gate. [M] Map", 8.0)
 	play_sound("impossible", player.position, 0.0)
 	if world.interactables.has("mansion_main_porton"):
 		var porton: Door = world.interactables["mansion_main_porton"]["node"]

@@ -1,11 +1,13 @@
 extends Node
 ## Local exploration memory for the always-visible, player-centred minimap.
 const Sheet := preload("res://tutorial/minimap.gd")
-const TITLES := {"bedroom": "The bedroom", "hallway": "The hallway", "forest": "The forest", "house": "The old house", "loop": "The return", "mansion_ground": "The Hacienda", "mansion_upper": "The Hacienda, upstairs"}
+const Plan := preload("res://tutorial/mansion_map.gd")
+const TITLES := {"bedroom": "The bedroom", "hallway": "The hallway", "forest": "The forest", "house": "The old house", "loop": "The return", "mansion_ground": "The Hacienda"}
 const REGIONS := preload("res://tutorial/world.gd").REGIONS
 const CELL := 96.0
 var game: Node
 var sheet: Control
+var plan: Control
 var selected := "bedroom"
 var explored: Dictionary = {}
 var _sample_left := 0.0
@@ -17,6 +19,11 @@ func bind_game(owner_game: Node) -> void:
 	sheet.name = "Minimap"
 	game.hud.root.add_child(sheet)
 	game.hud.root.move_child(sheet, 0)
+	plan = Plan.new()
+	plan.atlas = self
+	plan.name = "MansionMap"
+	plan.hide()
+	game.hud.root.add_child(plan)
 	record_position()
 
 func _process(delta: float) -> void:

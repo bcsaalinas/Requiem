@@ -474,7 +474,7 @@ func check_tap_is_no_jump_scare() -> void:
 
 # ------------------------------------------------------------------ the night ---
 
-## The Hacienda switches learning and taps on; the stairs keep what it learned; a death does not.
+## The Hacienda retains what it learned that night until a death.
 func check_the_night() -> void:
 	entity.claw_taps = true        # as the scene has it; the first house switched it off
 	game._entity_claw_taps = true
@@ -482,9 +482,9 @@ func check_the_night() -> void:
 	await frames(4)
 	check(entity.persistence_max == 3 and entity.claw_taps and entity.persistence == 0, "In the Hacienda it learns (up to %d) and may tap" % entity.persistence_max)
 	entity.persistence = 2
-	game.enter_zone("mansion_upper", Vector2.INF, false)
+	game.enter_zone("mansion_ground", Vector2.INF, false)
 	await frames(4)
-	check(entity.persistence == 2, "Up the stairs it still knows what it learned that night")
+	check(entity.persistence == 2, "It still knows what it learned that night when the encounter is repositioned")
 	game.resetting = true
 	game.enter_zone("mansion_ground", Vector2.INF, false)
 	await frames(4)
